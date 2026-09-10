@@ -40,9 +40,16 @@ sbt assembly # makes jar
 
 There are 3 ways to run the tool:
 
-1. **`dpm certora-analyze foo.dar -o out/`**: once the tool is installed as a DPM component. This is recommended for Canton/Daml users who already have DPM 3.5+. See [dpm-component/README.md](dpm-component/README.md) for more.
-2. **`java -Xss4m -jar target/scala-2.13/daml-analyzer-<version>.jar foo.dar -o out/`**: for anyone who wants to run the jar directly
-3. **`sbt "run foo.dar -o out/"`**: for developing on this repo.
+1. **Download the JAR** (recommended for most users). Every release on the [Releases page](https://github.com/Certora/daml-analyzer/releases) also has a `daml-analyzer-<version>.jar` and a `.sha256` checksum. It requires Java 21+.
+
+   ```bash
+   curl -LO https://github.com/Certora/daml-analyzer/releases/download/v0.1.3/daml-analyzer-0.1.3.jar
+   java -Xss4m -jar daml-analyzer-0.1.3.jar foo.dar -o out/
+   ```
+
+   The JAR is large, so we recommend fetching it in a setup step (CI job, `npm` script, Makefile target) rather than committing it to your repository.
+2. **`dpm certora-analyze foo.dar -o out/`**: as a DPM component, for projects on DPM 3.5+ that opt in to `components` in `daml.yaml`. See [dpm-component/README.md](dpm-component/README.md) for more.
+3. **`sbt "run foo.dar -o out/"`**: for developing on this repo. `sbt assembly` builds the same JAR as the release. You can find it in `target/scala-2.13/`.
 
 See the various ways to run below. You can either run `sbt "run ..."` or `java -jar ...`.
 

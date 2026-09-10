@@ -6,8 +6,8 @@ on:
   workflow_dispatch: {}
 
 permissions:
-  contents: read
-  packages: write
+  contents: write   # attach the JAR to the GitHub release
+  packages: write   # push the DPM component to GHCR
 
 jobs:
   publish:
@@ -41,15 +41,38 @@ jobs:
       - name: Determine version
         id: version
         run: |
+          BUILD_V=$(grep -oE 'version := "[^"]+"' build.sbt | sed -E 's/.*"([^"]+)".*/\1/')
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             V="${GITHUB_REF_NAME#v}"
+            # The tag must point at a commit whose build.sbt already carries the
+            # same version; otherwise the JAR name, docs and OCI tag disagree.
+            if [[ "$V" != "$BUILD_V" ]]; then
+              echo "::error::tag v$V does not match build.sbt version $BUILD_V. Bump build.sbt (and docs) before tagging."
+              exit 1
+            fi
           else
-            V=$(grep -oE 'version := "[^"]+"' build.sbt | sed -E 's/.*"([^"]+)".*/\1/')
+            V="$BUILD_V"
           fi
           echo "value=$V" >> "$GITHUB_OUTPUT"
 
       - name: Assemble fat JAR
         run: ./scripts/build-dpm-component.sh
+
+      - name: Checksum JAR
+        run: |
+          cd target/scala-2.13
+          sha256sum "daml-analyzer-${{ steps.version.outputs.value }}.jar" \
+            > "daml-analyzer-${{ steps.version.outputs.value }}.jar.sha256"
+
+      - name: Attach JAR to GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            target/scala-2.13/daml-analyzer-${{ steps.version.outputs.value }}.jar
+            target/scala-2.13/daml-analyzer-${{ steps.version.outputs.value }}.jar.sha256
+          fail_on_unmatched_files: true
+          generate_release_notes: true
 
       - name: Log in to GHCR
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin

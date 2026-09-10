@@ -10,7 +10,13 @@ lazy val root = (project in file("."))
     buildInfoPackage := "com.certora.damlanalyzer",
 
     libraryDependencies ++= Seq(
-      "com.daml" %% "daml-lf-archive" % "3.5.6",
+      // This reduces the assembled JAR's size by about 15 MB.
+      "com.daml" %% "daml-lf-archive" % "3.5.6" excludeAll (
+        ExclusionRule("org.scala-lang", "scala-compiler"),
+        ExclusionRule("org.scala-lang", "scala-reflect"),
+        ExclusionRule("org.jline", "jline"),
+        ExclusionRule("io.github.java-diff-utils", "java-diff-utils")
+      ),
       "org.slf4j" % "slf4j-nop" % "2.0.16",
       "com.github.scopt" %% "scopt" % "4.1.0",
       "io.circe" %% "circe-core" % "0.14.10",

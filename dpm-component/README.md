@@ -18,6 +18,8 @@ dpm-component/
 
 ## For users
 
+> **SDK mode is not supported.** If your project runs in the `sdk` mode, `dpm` cannot install this component. Download `daml-analyzer-<version>.jar` from the [Releases page](https://github.com/Certora/daml-analyzer/releases) instead and run `java -Xss4m -jar daml-analyzer-<version>.jar foo.dar -o out/`. See the top-level [README](../README.md#run) for more.
+
 Add to your `daml.yaml`:
 
 ```yaml
