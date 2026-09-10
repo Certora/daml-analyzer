@@ -550,6 +550,12 @@
       return segs.length > pkgPrefixCount ? segs.slice(pkgPrefixCount).join('-') : name;
     }
 
+    // The CLI sets darPath only when two DARs have the same package name and version;
+    // the path is then the only thing that tells their sections apart.
+    function darPathMeta(r) {
+      return r.darPath ? ` · ${escapeHtml(r.darPath)}` : '';
+    }
+
     // ============================== load ==============================
     document.getElementById('file').addEventListener('change', async (e) => {
       const files = Array.from(e.target.files);
@@ -686,7 +692,7 @@
         return `
           <div class="jsonSection">
             <h3 title="${escapeHtml(r.analyzedPackage.name)}">${escapeHtml(shortPkg(r.analyzedPackage.name))}
-              <span class="meta">${escapeHtml(r.analyzedPackage.version)} · ${r.summary.totalInteractions} interactions across ${rows.length} target package${rows.length === 1 ? '' : 's'}</span>
+              <span class="meta">${escapeHtml(r.analyzedPackage.version)}${darPathMeta(r)} · ${r.summary.totalInteractions} interactions across ${rows.length} target package${rows.length === 1 ? '' : 's'}</span>
             </h3>
             <table class="findings-table">
               <thead>
@@ -732,7 +738,7 @@
           .sort((a, b) => a.analyzedPackage.name.localeCompare(b.analyzedPackage.name))
           .map(r => `<li data-pkg="${escapeHtml(r.analyzedPackage.name)}">
             <span class="pkg-cell" title="${escapeHtml(r.analyzedPackage.name)}">${escapeHtml(shortPkg(r.analyzedPackage.name))}</span>
-            <span class="meta">${escapeHtml(r.analyzedPackage.version)}</span>
+            <span class="meta">${escapeHtml(r.analyzedPackage.version)}${darPathMeta(r)}</span>
           </li>`).join('');
         zerosBlock = `
           <details class="zero-findings-group">
@@ -872,7 +878,7 @@
           : '<span class="dep-none">·</span>';
         return `
           <tr>
-            <td class="pkg-cell" title="${escapeHtml(r.analyzedPackage.name)}">${escapeHtml(shortPkg(r.analyzedPackage.name))} <span class="meta">${escapeHtml(r.analyzedPackage.version)}</span></td>
+            <td class="pkg-cell" title="${escapeHtml(r.analyzedPackage.name)}">${escapeHtml(shortPkg(r.analyzedPackage.name))} <span class="meta">${escapeHtml(r.analyzedPackage.version)}${darPathMeta(r)}</span></td>
             <td class="targets">${chips}</td>
           </tr>`;
       }).join('');
@@ -905,7 +911,7 @@
 
       return `
         <h3 title="${escapeHtml(r.analyzedPackage.name)} → ${escapeHtml(depPackage)}" class="drilldown-heading">
-          ${escapeHtml(shortPkg(r.analyzedPackage.name))} <span class="meta">→ ${escapeHtml(shortPkg(depPackage))} · ${subset.length} interaction${subset.length === 1 ? '' : 's'}</span>
+          ${escapeHtml(shortPkg(r.analyzedPackage.name))} <span class="meta">→ ${escapeHtml(shortPkg(depPackage))} · ${subset.length} interaction${subset.length === 1 ? '' : 's'}${darPathMeta(r)}</span>
         </h3>
         <table class="findings-table">
           <thead>
@@ -1162,7 +1168,7 @@
 
     function populateVersionSelects(pkgName) {
       const rs = diffGroups.get(pkgName);
-      const opts = rs.map((r, i) => `<option value="${i}">${escapeHtml(r.analyzedPackage.version)}</option>`).join('');
+      const opts = rs.map((r, i) => `<option value="${i}">${escapeHtml(r.analyzedPackage.version)}${darPathMeta(r)}</option>`).join('');
       const fromSel = document.getElementById('diffFrom');
       const toSel   = document.getElementById('diffTo');
       fromSel.innerHTML = opts;

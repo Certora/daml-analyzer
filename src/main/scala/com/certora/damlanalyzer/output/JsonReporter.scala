@@ -12,8 +12,9 @@ object JsonReporter {
 
   def render(result: AnalysisResult): String = printer.print(result.asJson)
 
-  def renderArrayCompact(results: Seq[AnalysisResult]): String =
-    compactPrinter.print(Json.arr(results.map(_.asJson): _*))
+  /** A result paired with `Some(path)` also gets a `darPath` field. */
+  def renderArrayCompact(results: Seq[(AnalysisResult, Option[String])]): String =
+    compactPrinter.print(Json.arr(results.map { case (r, darPath) => r.asJson.deepMerge(Json.obj("darPath" -> darPath.asJson)) }: _*))
 
   private implicit val packageRefEncoder: Encoder[PackageRef] =
     Encoder.instance { d =>

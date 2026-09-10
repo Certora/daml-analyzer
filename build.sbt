@@ -3,7 +3,7 @@ lazy val root = (project in file("."))
   .settings(
     name := "daml-analyzer",
     organization := "com.certora",
-    version := "0.1.3",
+    version := "0.1.4",
     scalaVersion := "2.13.16",
 
     buildInfoKeys    := Seq[BuildInfoKey](name, version),

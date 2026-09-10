@@ -1,7 +1,7 @@
 package com.certora.damlanalyzer
 
 import com.certora.damlanalyzer.analysis.CrossPackageAnalyzer
-import com.certora.damlanalyzer.cli.{CliConfig, OutputFormat}
+import com.certora.damlanalyzer.cli.{CliConfig, Inputs, OutputFormat}
 import com.certora.damlanalyzer.output.{DotReporter, HtmlReporter, JsonReporter}
 import com.certora.damlanalyzer.parse.DarLoader
 import com.certora.damlanalyzer.schema.AnalysisResult
@@ -12,17 +12,11 @@ object Main {
   def main(args: Array[String]): Unit = {
     val config = CliConfig.parse(args).getOrElse(sys.exit(1))
 
-    val dars: List[File] =
-      if (config.input.isDirectory) {
-        config.input.listFiles().toList.filter(_.getName.endsWith(".dar")).sorted
-      }
-      else {
-        List(config.input)
-      }
-
-    if (dars.isEmpty) {
-      System.err.println(s"no .dar files found in ${config.input.getAbsolutePath}")
-      sys.exit(1)
+    val dars: List[(File, String)] = Inputs.resolve(config.inputs).flatMap(Inputs.withOutputNames) match {
+      case Right(ds) => ds
+      case Left(err) =>
+        System.err.println(err)
+        sys.exit(1)
     }
 
     config.outputDir.foreach { dir =>
@@ -38,24 +32,23 @@ object Main {
     val fmt = config.format
 
     var failed = 0
-    val results = mutable.ListBuffer[AnalysisResult]()
-    dars.foreach { dar =>
+    val results = mutable.ListBuffer[(AnalysisResult, File)]()
+    dars.foreach { case (dar, stem) =>
       DarLoader.loadDar(dar.getAbsolutePath) match {
         case Right(loaded) =>
           val result = CrossPackageAnalyzer.analyze(loaded)
-          val stem   = dar.getName.stripSuffix(".dar")
           config.outputDir match {
             case Some(dir) =>
               if (fmt.emits(OutputFormat.Json)) writeFile(new File(dir, s"$stem.json"), JsonReporter.render(result))
               if (fmt.emits(OutputFormat.Dot))  writeFile(new File(dir, s"$stem.dot"),  DotReporter.render(result))
               if (fmt.emits(OutputFormat.Html) && dars.sizeIs == 1)
-                writeFile(new File(dir, s"$stem.html"), HtmlReporter.render(Seq(result)))
-              results += result
+                writeFile(new File(dir, s"$stem.html"), HtmlReporter.render(Seq(result -> dar)))
+              results += (result -> dar)
             case None =>
               val out = fmt match {
                 case s: OutputFormat.Single => s match {
                   case OutputFormat.Dot  => DotReporter.render(result)
-                  case OutputFormat.Html => HtmlReporter.render(Seq(result))
+                  case OutputFormat.Html => HtmlReporter.render(Seq(result -> dar))
                   case OutputFormat.Json => JsonReporter.render(result)
                 }
                 case OutputFormat.All => sys.error("unreachable: -f all requires -o (CliConfig should have caught this)")

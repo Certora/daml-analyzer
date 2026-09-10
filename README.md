@@ -43,8 +43,8 @@ There are 3 ways to run the tool:
 1. **Download the JAR** (recommended for most users). Every release on the [Releases page](https://github.com/Certora/daml-analyzer/releases) also has a `daml-analyzer-<version>.jar` and a `.sha256` checksum. It requires Java 21+.
 
    ```bash
-   curl -LO https://github.com/Certora/daml-analyzer/releases/download/v0.1.3/daml-analyzer-0.1.3.jar
-   java -Xss4m -jar daml-analyzer-0.1.3.jar foo.dar -o out/
+   curl -LO https://github.com/Certora/daml-analyzer/releases/download/v0.1.4/daml-analyzer-0.1.4.jar
+   java -Xss4m -jar daml-analyzer-0.1.4.jar foo.dar -o out/
    ```
 
    The JAR is large, so we recommend fetching it in a setup step (CI job, `npm` script, Makefile target) rather than committing it to your repository.
@@ -55,19 +55,31 @@ See the various ways to run below. You can either run `sbt "run ..."` or `java -
 
 | Command | Output |
 |---|---|
-| `sbt "run dars-dir/ -o out/"` | For each `*.dar` in `dars-dir`: `<name>.{json,dot}` in `out/` and one aggregated `out/report.html` for all DARs |
+| `sbt "run dars-dir/ -o out/"` | For each `*.dar` directly in `dars-dir` (not recursive): `<name>.{json,dot}` in `out/` and one aggregated `out/report.html` for all DARs |
+| `sbt "run a.dar b.dar more-dars/ -o out/"` | Any mix of DARs and directories, analyzed together; same outputs as the row above |
 | `sbt "run foo.dar -o out/"` | Writes `out/foo.{json,dot,html}` (default `-f all`) |
 | `sbt "run foo.dar -f html"` | HTML report to stdout |
 | `sbt "run foo.dar -f json"` | JSON to stdout |
 | `sbt "run foo.dar -f dot"` | DOT to stdout |
 | `sbt "run foo.dar -f html -o out/"` | Only `out/foo.html` |
-| `sbt "run dars-dir/"` | Error because batch mode requires `-o` |
+| `sbt "run dars-dir/"` | Error because batch mode (more than one DAR, or a directory) requires `-o` |
 | `sbt "run --help"` | Print usage |
+
+_NOTE:_ if two DARs have the same file name, e.g. `c/same.dar` and `e/same.dar`, their outputs are named `c_same.{json,dot}` and `e_same.{json,dot}`, and the report shows their paths if they hold the same package and version.
+
+_NOTE:_ if batch mode finds only one DAR (e.g. a directory with a single DAR in it), the report is `out/<name>.html`, not `out/report.html`.
+
+**Multi-package projects.** In a multi-package project, `dpm build` writes each package's DAR into that package's own `.daml/dist/` directory, e.g. `token/.daml/dist/token-1.0.0.dar` and `vault/.daml/dist/vault-1.0.0.dar`. The analyzer does not search for DARs, so you must list them on the command line. Analyzing them in one call is what produces the single merged `out/report.html` for the whole project:
+
+```bash
+# name each package's DAR. A mix of DAR files and directories works too.
+java -Xss4m -jar daml-analyzer-0.1.4.jar token/.daml/dist/*.dar vault/.daml/dist/*.dar -o out/
+```
 
 If you make the JAR file, run like so:
 
 ```bash
-java -jar target/scala-2.13/daml-analyzer-0.1.3.jar foo.dar -o out/
+java -jar target/scala-2.13/daml-analyzer-0.1.4.jar foo.dar -o out/
 ```
 
 _NOTE:_ you can pass `-Xss4m` to the `java ...` command to increase the JVM thread stack. `sbt run` and `sbt test` already uses this flag (`build.sbt`).

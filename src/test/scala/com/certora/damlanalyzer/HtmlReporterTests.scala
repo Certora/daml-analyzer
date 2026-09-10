@@ -6,6 +6,7 @@ import com.certora.damlanalyzer.parse.DarLoader
 import com.certora.damlanalyzer.schema._
 import io.circe.Json
 import org.scalatest.funsuite.AnyFunSuite
+import java.io.File
 
 class HtmlReporterTests extends AnyFunSuite {
 
@@ -24,7 +25,7 @@ class HtmlReporterTests extends AnyFunSuite {
 
   test("HtmlReporter output contains the DOCTYPE, embeds JSON, and round-trips vs JsonReporter") {
     val result = analyze("/dars/pkg-app-1.0.0.dar")
-    val html   = HtmlReporter.render(Seq(result))
+    val html   = HtmlReporter.render(Seq(result -> new File("pkg-app-1.0.0.dar")))
 
     assert(html.startsWith("<!DOCTYPE html>"), "output must be a full HTML document")
 
@@ -39,10 +40,21 @@ class HtmlReporterTests extends AnyFunSuite {
   test("HtmlReporter aggregates multiple results into one embedded array") {
     val r1   = analyze("/dars/pkg-app-1.0.0.dar")
     val r2   = analyze("/dars/pkg-impl-1.0.0.dar")
-    val html = HtmlReporter.render(Seq(r1, r2))
+    val html = HtmlReporter.render(Seq(r1 -> new File("a.dar"), r2 -> new File("b.dar")))
 
     val embedded = EmbedPattern.findFirstMatchIn(html).getOrElse(fail("no embed")).group(1)
     val arr      = parseOrFail(embedded, "embedded JSON").asArray.getOrElse(fail("not array"))
     assert(arr.size == 2, s"expected 2-element array, got ${arr.size}")
+  }
+
+  test("HtmlReporter adds darPath only to results that share a package name and version") {
+    val app  = analyze("/dars/pkg-app-1.0.0.dar")
+    val impl = analyze("/dars/pkg-impl-1.0.0.dar")
+    val html = HtmlReporter.render(Seq(app -> new File("c/same.dar"), app -> new File("e/same.dar"), impl -> new File("d/impl.dar")))
+
+    val embedded = EmbedPattern.findFirstMatchIn(html).getOrElse(fail("no embed")).group(1)
+    val arr      = parseOrFail(embedded, "embedded JSON").asArray.getOrElse(fail("not array"))
+    val paths    = arr.map(_.hcursor.get[String]("darPath").toOption)
+    assert(paths == Vector(Some("c/same.dar"), Some("e/same.dar"), None))
   }
 }

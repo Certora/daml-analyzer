@@ -30,7 +30,7 @@ dependencies:
   - daml-prim
   - daml-stdlib
 components:
-  - oci://ghcr.io/certora/daml-analyzer:0.1.3
+  - oci://ghcr.io/certora/daml-analyzer:0.1.4
 ```
 
 Then:
@@ -41,7 +41,7 @@ dpm certora-analyze foo.dar -o out/
 open out/foo.html
 ```
 
-`out/` also contains `foo.json` and `foo.dot`. The batch mode, i.e., `dpm certora-analyze dars-dir/ -o out/`, generates a `.json` and `.dot` for each DAR, and one `out/report.html` for all DARs.
+`out/` also contains `foo.json` and `foo.dot`. Batch mode takes any number of DARs and/or directories, e.g. `dpm certora-analyze dars-dir/ -o out/` or `dpm certora-analyze pkg-a/.daml/dist/*.dar pkg-b/.daml/dist/*.dar -o out/`, and generates a `.json` and `.dot` for each DAR plus one `out/report.html` for all of them.
 
 ## For maintainers: build + publish
 

@@ -6,10 +6,13 @@ import scopt.OParser
 import java.io.File
 
 case class CliConfig(
-    input: File = new File("."),
+    inputs: List[File] = Nil,
     format: OutputFormat = All, // default when -o is set: json + dot + html
     outputDir: Option[File] = None
-)
+) {
+  /** `-o` is required. */
+  def isBatch: Boolean = inputs.sizeIs > 1 || inputs.exists(_.isDirectory)
+}
 
 object CliConfig {
   private val builder = OParser.builder[CliConfig]
@@ -25,10 +28,11 @@ object CliConfig {
       programName(BuildInfo.name),
       head(BuildInfo.name, BuildInfo.version),
 
-      arg[File]("<dar-file-or-dir>")
+      arg[File]("<dar-or-dir>...")
+        .unbounded()
         .required()
-        .action((f, c) => c.copy(input = f))
-        .text("Path to a .dar file, OR a directory of .dar files"),
+        .action((f, c) => c.copy(inputs = c.inputs :+ f))
+        .text("One or more paths, each a .dar file or a directory of .dar files (directories are not searched recursively)"),
 
       opt[OutputFormat]('f', "format")
         .valueName(OutputFormat.displayList)
@@ -38,13 +42,13 @@ object CliConfig {
       opt[File]('o', "output")
         .valueName("<dir>")
         .action((f, c) => c.copy(outputDir = Some(f)))
-        .text("Output directory. Required when input is a directory."),
+        .text("Output directory. Required when analyzing more than one DAR or a directory."),
 
       help('h', "help").text("Print this message"),
 
       checkConfig { c =>
-        if (c.input.isDirectory && c.outputDir.isEmpty) {
-          Left("batch mode requires -o <dir>")
+        if (c.isBatch && c.outputDir.isEmpty) {
+          Left("batch mode (more than one input, or a directory) requires -o <dir>")
         } else if (c.outputDir.isEmpty && c.format == All) {
           Left(s"stdout dump must be run with $stdoutHint")
         } else {
