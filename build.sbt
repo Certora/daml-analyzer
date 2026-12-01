@@ -24,6 +24,9 @@ lazy val root = (project in file("."))
       "org.scalatest" %% "scalatest" % "3.2.19" % Test
     ),
 
+    // Avoids JDK 24+ sun.misc.Unsafe warnings from the older protobuf.
+    dependencyOverrides += "com.google.protobuf" % "protobuf-java" % "4.36.1",
+
     // Using larger JVM stack to avoid stack overflow.
     run  / fork        := true,
     Test / fork        := true,
