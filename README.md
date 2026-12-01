@@ -13,7 +13,7 @@ A Static analysis tool for inspecting cross-package interactions in compiled Dam
 ## What it does
 
 Given a compiled Daml package, daml-analyzer reports all **cross-package interaction** the code performs against contracts or interfaces defined in other packages — `Create`, `Exercise`, `Fetch`, `ExerciseInterface`, `ImplementsInterface`, and so on.
-The tool tracks the caller choice that triggered it, the target package, module, template/interface and choice it reaches, whether the choice is consuming, and the source `file:line:col` (when available). The output is a JSON, a Graphviz DOT, and an HTML report.
+The tool tracks the caller choice that triggered it, the target package, module, template/interface and choice it reaches, whether the choice is consuming, and the source `file:line:col` (when available). Calls made inside an `interface instance` method are reported too, with the template, the implemented interface, and the method as the caller. The output is a JSON, a Graphviz DOT, and an HTML report.
 
 The HTML report bundles the [**viewer**](viewer/) with the JSON already embedded. You can open it in any browser. See [viewer/README.md](viewer/README.md) for the standalone viewer.
 

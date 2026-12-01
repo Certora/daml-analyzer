@@ -1,0 +1,10 @@
+sdk-version: 3.4.11
+name: pkg-factory
+version: 1.0.0
+source: daml
+parties: []
+modules:
+  - Factory
+dependencies:
+  - daml-prim
+  - daml-stdlib

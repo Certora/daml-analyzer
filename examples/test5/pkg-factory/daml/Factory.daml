@@ -1,0 +1,11 @@
+module Factory where
+
+data FactoryView = FactoryView with owner : Party
+
+interface Factory where
+  viewtype FactoryView
+  make : Update ()
+
+  choice Run : ()
+    controller (view this).owner
+    do make this

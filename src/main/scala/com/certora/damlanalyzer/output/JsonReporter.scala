@@ -59,7 +59,9 @@ object JsonReporter {
         "module" -> c.module.asJson,
         "template" -> c.template.asJson,
         "interface" -> c.interface.asJson,
-        "choice" -> c.choice.asJson
+        "choice" -> c.choice.asJson,
+        "implements" -> c.implements.asJson,
+        "method" -> c.method.asJson
       )
     }
 

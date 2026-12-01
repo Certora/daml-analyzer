@@ -1,0 +1,10 @@
+sdk-version: 3.4.11
+name: pkg-target
+version: 1.0.0
+source: daml
+parties: []
+modules:
+  - Target
+dependencies:
+  - daml-prim
+  - daml-stdlib

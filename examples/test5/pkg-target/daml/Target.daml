@@ -1,0 +1,6 @@
+module Target where
+
+template Target
+  with owner : Party
+  where
+    signatory owner

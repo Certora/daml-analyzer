@@ -901,7 +901,7 @@
 
       const byCaller = new Map();   // callerLabel -> Map<type, Set<targetLabel>>
       subset.forEach(i => {
-        const caller = `${i.caller.module}.${i.caller.template || i.caller.interface || '?'}${i.caller.choice ? '.' + i.caller.choice : ''}`;
+        const caller = callerKey(i);
         if (!byCaller.has(caller)) byCaller.set(caller, new Map());
         const row = byCaller.get(caller);
         if (!row.has(i.type)) row.set(i.type, new Set());
@@ -1052,7 +1052,7 @@
         .map(([t, n]) => `<span class="pill">${escapeHtml(t)} ${n}</span>`).join(' ');
     }
     function fmtInteraction(i) {
-      const caller = `${i.caller.module}.${i.caller.template || i.caller.interface || '?'}${i.caller.choice ? '.' + i.caller.choice : ''}`;
+      const caller = callerKey(i);
       const tgt = `${shortPkg(i.target.package)}:${i.target.module}.${i.target.template || i.target.interface || '?'}${i.target.choice ? '.' + i.target.choice : ''}`;
       const nc = i.target.consuming === false ? ' <span class="pill nonconsuming" style="font-size:10px;">non-consuming</span>' : '';
       // Caller-version tag: when multiple versions of the same package are loaded, the graph
@@ -1116,7 +1116,7 @@
     // Identity of an interaction for diffing — deliberately excludes source line numbers
     // (they shift between versions) and the target's version (a dep bump is not a behavior change).
     function diffKey(i) {
-      const caller = `${i.caller.module}.${i.caller.template || i.caller.interface || '?'}${i.caller.choice ? '.' + i.caller.choice : ''}`;
+      const caller = callerKey(i);
       const tgt    = `${i.target.package}.${i.target.module}.${i.target.template || i.target.interface || '?'}${i.target.choice ? '.' + i.target.choice : ''}`;
       return `${i.type}|${caller}|${tgt}|${i.target.consuming}`;
     }
@@ -1195,7 +1195,7 @@
       const unchanged = Array.from(toMap.keys()).filter(k => fromMap.has(k)).length;
 
       const fmt = (i) => {
-        const caller = `${i.caller.module}.${i.caller.template || i.caller.interface || '?'}${i.caller.choice ? '.' + i.caller.choice : ''}`;
+        const caller = callerKey(i);
         const tgt = `${shortPkg(i.target.package)}:${i.target.module}.${i.target.template || i.target.interface || '?'}${i.target.choice ? '.' + i.target.choice : ''}`;
         const nc = i.target.consuming === false ? ' <span class="pill nonconsuming" style="font-size:10px;">non-consuming</span>' : '';
         return `<span class="pill">${escapeHtml(i.type)}</span> ${escapeHtml(caller)} <span class="arrow">→</span> ${escapeHtml(tgt)}${nc}`;
@@ -1331,7 +1331,10 @@
     // Build the caller string for a finding. Used both as a group key and (when ungrouped)
     // for inline display.
     function callerKey(f) {
-      return `${f.caller.module}.${f.caller.template || f.caller.interface || '?'}${f.caller.choice ? '.' + f.caller.choice : ''}`;
+      // an interface instance method shows as Module.Template (as Interface).method
+      const member = f.caller.method ? ` (as ${f.caller.implements}).${f.caller.method}`
+        : (f.caller.choice ? '.' + f.caller.choice : '');
+      return `${f.caller.module}.${f.caller.template || f.caller.interface || '?'}${member}`;
     }
     function targetText(f) {
       return `${f.target.module}.${f.target.template || f.target.interface || '?'}${f.target.choice ? '.' + f.target.choice : ''}`;
@@ -1402,7 +1405,7 @@
         <details class="finding-key">
           <summary>How to read each finding below</summary>
           <ul>
-            <li><span class="label">caller</span> <code>Module.Template.Choice</code> in the analyzed DAR (shown as the group header when there are several)</li>
+            <li><span class="label">caller</span> <code>Module.Template.Choice</code> in the analyzed DAR (shown as the group header when there are several); <code>Module.Template (as Interface).method</code> for an interface instance method</li>
             <li><span class="label">→ target</span> <code>Module.Template[.Choice]</code> in another package</li>
             <li><span class="label">tags</span> interaction type, plus <span class="pill nonconsuming" style="font-size:10px;">non-consuming</span> when applicable</li>
             <li><span class="label">source</span> <code>file:line:col</code> in the caller's Daml file</li>

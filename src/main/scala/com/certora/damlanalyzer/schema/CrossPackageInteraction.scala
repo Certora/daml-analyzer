@@ -31,7 +31,9 @@ case class Caller(
   module:    String,
   template:  Option[String] = None,   // set when the caller is a template choice
   interface: Option[String] = None,   // set when the caller is an interface choice
-  choice:    Option[String] = None
+  choice:    Option[String] = None,
+  implements: Option[String] = None,  // set with `method`: the implemented interface, as Module.Name
+  method:    Option[String] = None    // set when the caller is an interface instance method
 )
 
 case class Target(

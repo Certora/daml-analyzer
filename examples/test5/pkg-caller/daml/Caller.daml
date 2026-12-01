@@ -1,0 +1,24 @@
+module Caller where
+
+import Target
+import Factory
+
+template Caller
+  with owner : Party
+  where
+    signatory owner
+
+    -- An interface instance METHOD whose body crosses packages.
+    -- `make` creates a Target in pkg-target.
+    interface instance Factory for Caller where
+      view = FactoryView with owner
+      make = createTarget owner
+
+    choice Direct : ()
+      controller owner
+      do createTarget owner
+
+createTarget : Party -> Update ()
+createTarget owner = do
+  _ <- create Target with owner
+  pure ()

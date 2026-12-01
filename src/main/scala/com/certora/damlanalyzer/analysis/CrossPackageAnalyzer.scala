@@ -17,7 +17,10 @@ object CrossPackageAnalyzer {
     callerInterface: Option[String],
     callerChoice:    Option[String],
     loc:             Option[Ref.Location],
-    update:          Ast.Update
+    update:          Ast.Update,
+    // set when the caller is an interface instance method
+    callerImplements: Option[String] = None,
+    callerMethod:    Option[String] = None
   )
 
   def analyze(dar: LoadedDar): AnalysisResult = {
@@ -33,7 +36,8 @@ object CrossPackageAnalyzer {
     val findings: List[RawFinding] =
       mainPkg.modules.toList.flatMap { case (modName, mod) =>
         val fromTemplates = mod.templates.toList.flatMap { case (tplName, tpl) =>
-          findingsFromChoices(modName.toString, tplName.toString, isInterface = false, tpl.choices.values, walkCtx)
+          findingsFromChoices(modName.toString, tplName.toString, isInterface = false, tpl.choices.values, walkCtx) ++
+            findingsFromMethods(modName.toString, tplName.toString, tpl.implements.values, walkCtx)
         }
         val fromInterfaces = mod.interfaces.toList.flatMap { case (ifaceName, iface) =>
           findingsFromChoices(modName.toString, ifaceName.toString, isInterface = true, iface.choices.values, walkCtx)
@@ -62,7 +66,9 @@ object CrossPackageAnalyzer {
             module    = f.module,
             template  = f.callerTemplate,
             interface = f.callerInterface,
-            choice    = f.callerChoice
+            choice    = f.callerChoice,
+            implements = f.callerImplements,
+            method    = f.callerMethod
           ),
           target = Target(
             pkg       = targetPkg.map(_.metadata.name.toString).getOrElse("?"),
@@ -122,6 +128,31 @@ object CrossPackageAnalyzer {
           loc             = loc,
           update          = updt
         )
+      }
+    }
+
+  // go over a template's interface instance methods and generate `RawFinding`.
+  private def findingsFromMethods(
+    modName:    String,
+    tplName:    String,
+    implements: Iterable[Ast.TemplateImplements],
+    walkCtx:    WalkCtx
+  ): List[RawFinding] =
+    implements.toList.flatMap { impl =>
+      val qualNm = impl.interfaceId.qualifiedName
+      impl.body.methods.values.toList.flatMap { m =>
+        ExprWalker.findInteractions(m.value, None, walkCtx).map { case (loc, updt) =>
+          RawFinding(
+            module           = modName,
+            callerTemplate   = Some(tplName),
+            callerInterface  = None,
+            callerChoice     = None,
+            loc              = loc,
+            update           = updt,
+            callerImplements = Some(s"${qualNm.module}.${qualNm.name}"),
+            callerMethod     = Some(m.name.toString)
+          )
+        }
       }
     }
 

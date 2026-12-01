@@ -164,4 +164,30 @@ class AnalyzerTests extends AnyFunSuite {
     assert(finding.target.choice.contains("Credit"))
     assert(finding.target.consuming.contains(true))
   }
+
+  // when an interface instance METHOD's body makes a cross-package call,
+  // the caller must be reported with `template`, `implements` and `method` set.
+  // pkg-caller's Caller implements Factory, and its `make` creates a Target in pkg-target.
+  test("test10: cross package call in an interface instance method is labeled with caller.method") {
+    val result = loadAndAnalyze("/dars/pkg-caller-1.0.0.dar")
+    assert(result.analyzedPackage.name == "pkg-caller")
+    assert(result.summary.byType == Map("Create" -> 2, "ImplementsInterface" -> 1))
+
+    val creates = result.interactions.filter(_.interactionType == InteractionType.Create)
+    assert(creates.forall(_.target.pkg == "pkg-target"))
+    assert(creates.forall(_.target.template.contains("Target")))
+
+    val fromMethod = creates.find(_.caller.method.isDefined)
+      .getOrElse(fail("expected a Create finding from the `make` method"))
+    assert(fromMethod.caller.template.contains("Caller"))
+    assert(fromMethod.caller.implements.contains("Factory.Factory"))
+    assert(fromMethod.caller.method.contains("make"))
+    assert(fromMethod.caller.choice.isEmpty)
+
+    // the same Create reached from a choice keeps the choice caller shape
+    val fromChoice = creates.find(_.caller.choice.isDefined)
+      .getOrElse(fail("expected a Create finding from the `Direct` choice"))
+    assert(fromChoice.caller.choice.contains("Direct"))
+    assert(fromChoice.caller.method.isEmpty)
+  }
 }
